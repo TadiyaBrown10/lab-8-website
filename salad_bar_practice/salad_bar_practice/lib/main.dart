@@ -1,6 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+//import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +27,7 @@ class SaladApp extends StatelessWidget {
       title: 'Salad Bar',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         useMaterial3: true,
       ),
       home: const MenuScreen(),
@@ -51,81 +55,23 @@ class FoodItem {
     this.isAvailable = true,
     this.isPopular = false,
   });
+
+  factory FoodItem.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return FoodItem(
+      name: data['name'] ?? '',
+      description: data['description'] ?? '',
+      price: (data['price'] ?? 0).toDouble(),
+      category: data['category'] ?? '',
+      isAvailable: data['isAvailable'] ?? true,
+      isPopular: data['isPopular'] ?? false,
+    );
+  }
+
 }
 
 // Fake data for practice. Later this comes from Firebase.
-const List<FoodItem> fakeMenu = [
-  FoodItem(
-    name: 'Build-Your-Own Salad',
-    description: 'Pick your greens, then add as many toppings as you like.',
-    price: 11.50,
-    category: 'Salads',
-    isPopular: true,
-  ),
-  FoodItem(
-    name: 'Grilled Chicken',
-    description: 'Add-on protein, sliced and seasoned.',
-    price: 3.00,
-    category: 'Proteins',
-  ),
-  FoodItem(
-    name: 'Salmon',
-    description: 'Add-on protein, baked with lemon.',
-    price: 5.00,
-    category: 'Proteins',
-  ),
-  FoodItem(
-    name: 'Tofu',
-    description: 'Add-on protein, crispy and plant-based.',
-    price: 2.00,
-    category: 'Proteins',
-    isAvailable: false, // shows how a sold-out item looks
-  ),
-  FoodItem(
-    name: 'Berry Blast',
-    description: 'Strawberry, blueberry, banana, and oat milk.',
-    price: 7.00,
-    category: 'Smoothies',
-  ),
-  FoodItem(
-    name: 'Green Machine',
-    description: 'Spinach, pineapple, apple, and ginger.',
-    price: 7.50,
-    category: 'Smoothies',
-  ),
-  FoodItem(
-    name: 'Mango Sunrise',
-    description: 'Mango, orange juice, and yogurt.',
-    price: 7.00,
-    category: 'Smoothies',
-    isAvailable: false,
-    isPopular: true, // shows how a sold-out item looks
-  ),
-  FoodItem(
-    name: 'Lemonade',
-    description: 'Fresh squeezed.',
-    price: 3.50,
-    category: 'Drinks',
-  ),
-  FoodItem(
-    name: 'Iced Tea',
-    description: 'Unsweetened black tea.',
-    price: 3.00,
-    category: 'Drinks',
-  ),
-  FoodItem(
-    name: 'Chips',
-    description: 'House-made potato chips.',
-    price: 2.50,
-    category: 'Sides',
-  ),
-  FoodItem(
-    name: 'Fruit Cup',
-    description: 'Seasonal fruit, cut fresh daily.',
-    price: 4.00,
-    category: 'Sides',
-  ),
-];
+
 
 // ---------------------------------------------------------------------------
 // Screen 1: the menu list with category filter chips.
@@ -150,14 +96,39 @@ class _MenuScreenState extends State<MenuScreen> {
 
   String selected = 'All';
 
-  @override
+    @override
   Widget build(BuildContext context) {
-    // Keep only the items that match the chosen chip.
-    final List<FoodItem> items = selected == 'All'
-        ? fakeMenu
-        : fakeMenu.where((item) => item.category == selected).toList();
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance.collection('menu_items').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(child: Text('Something went wrong loading the menu.')),
+          );
+        }
 
-    return Scaffold(
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+                final allItems = snapshot.data!.docs
+            .map((doc) => FoodItem.fromFirestore(doc))
+            .toList();
+
+        // Keep only the items that match the chosen chip.
+                // Keep only the items that match the chosen chip (ignoring case/spaces).
+        final List<FoodItem> items = selected == 'All'
+            ? allItems
+            : allItems
+                .where((item) =>
+                    item.category.trim().toLowerCase() ==
+                    selected.trim().toLowerCase())
+                .toList();
+
+
+        return Scaffold(
       appBar: AppBar(title: const Text('Menu')),
       body: Column(
         children: [
@@ -192,9 +163,11 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ],
       ),
-    );
+      );
+  });
   }
 }
+
 
 // ---------------------------------------------------------------------------
 // One row in the list.
