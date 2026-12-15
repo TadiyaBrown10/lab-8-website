@@ -34,6 +34,7 @@ class FoodItem {
   final double price;
   final String category;
   final bool isAvailable;
+  final bool isPopular;
 
   const FoodItem({
     required this.name,
@@ -41,6 +42,7 @@ class FoodItem {
     required this.price,
     required this.category,
     this.isAvailable = true,
+    this.isPopular = false,
   });
 }
 
@@ -51,6 +53,7 @@ const List<FoodItem> fakeMenu = [
     description: 'Pick your greens, then add as many toppings as you like.',
     price: 11.50,
     category: 'Salads',
+    isPopular: true,
   ),
   FoodItem(
     name: 'Grilled Chicken',
@@ -88,7 +91,8 @@ const List<FoodItem> fakeMenu = [
     description: 'Mango, orange juice, and yogurt.',
     price: 7.00,
     category: 'Smoothies',
-    isAvailable: false, // shows how a sold-out item looks
+    isAvailable: false,
+    isPopular: true, // shows how a sold-out item looks
   ),
   FoodItem(
     name: 'Lemonade',
@@ -199,13 +203,18 @@ class FoodItemCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
-        title: Text(
-          item.name,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
+        title: Row(
+          children:[
+            Text(item.name,
+            style: TextStyle(fontWeight: FontWeight.w600,
             color: soldOut ? Colors.grey : null,
-          ),
+            ),
+            ),
+            SizedBox(width: 6),
+            if(item.isPopular && !soldOut) const Icon(Icons.star, size:16, color: Colors.amber),
+          ],
         ),
+          
         subtitle: Text(item.description),
         // The backslash before $ prints a real dollar sign.
         trailing: Text(
