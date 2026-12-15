@@ -69,6 +69,7 @@ const List<FoodItem> fakeMenu = [
     description: 'Add-on protein, crispy and plant-based.',
     price: 2.00,
     category: 'Proteins',
+    isAvailable: false, // shows how a sold-out item looks
   ),
   FoodItem(
     name: 'Berry Blast',
@@ -87,7 +88,7 @@ const List<FoodItem> fakeMenu = [
     description: 'Mango, orange juice, and yogurt.',
     price: 7.00,
     category: 'Smoothies',
-    isAvailable: true, // shows how a sold-out item looks
+    isAvailable: false, // shows how a sold-out item looks
   ),
   FoodItem(
     name: 'Lemonade',
