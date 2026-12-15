@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "992137002968",
+    "project_id": "restaurant-app-dev-f80d5",
+    "storage_bucket": "restaurant-app-dev-f80d5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:992137002968:android:ca3a57d049d0f910b2fcad",
+        "android_client_info": {
+          "package_name": "com.example.salad_bar_practice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkzFTuNqKNfc7oMh5dNjch7YtFdUXwzZM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
