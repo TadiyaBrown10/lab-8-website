@@ -149,7 +149,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       label: Text(category),
                       selected: selected == category,
                       // setState tells Flutter to redraw with the new value.
-                      onSelected: (_) => selected = category,
+                      onSelected: (_) => setState(() => selected = category),
                     ),
                   ),
               ],
