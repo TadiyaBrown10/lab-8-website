@@ -101,6 +101,18 @@ const List<FoodItem> fakeMenu = [
     price: 3.00,
     category: 'Drinks',
   ),
+  FoodItem(
+    name: 'Chips',
+    description: 'House-made potato chips.',
+    price: 2.50,
+    category: 'Sides',
+  ),
+  FoodItem(
+    name: 'Fruit Cup',
+    description: 'Seasonal fruit, cut fresh daily.',
+    price: 4.00,
+    category: 'Sides',
+  ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -121,6 +133,7 @@ class _MenuScreenState extends State<MenuScreen> {
     'Proteins',
     'Smoothies',
     'Drinks',
+    'Sides',
   ];
 
   String selected = 'All';
@@ -198,7 +211,7 @@ class FoodItemCard extends StatelessWidget {
           soldOut ? 'Sold out' : '\$${item.price.toStringAsFixed(2)}',
         ),
         // Tapping opens the detail screen.
-        onTap: () {
+        onTap: soldOut ? null : () {
           Navigator.push(
             context,
             MaterialPageRoute(
