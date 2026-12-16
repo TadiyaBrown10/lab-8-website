@@ -387,7 +387,24 @@ class _MenuScreenState extends State<MenuScreen> {
 
 
         return Scaffold(
-      appBar: AppBar(title: const Text('Menu')),
+                appBar: AppBar(
+            title: const Text('Menu'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.receipt_long),
+                tooltip: 'Kitchen Orders',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const KitchenOrdersScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+
                 bottomNavigationBar: cart.isEmpty
               ? null
               : SafeArea(
@@ -550,3 +567,146 @@ class FoodItemScreen extends StatelessWidget {
     );
   }
 }
+class KitchenOrdersScreen extends StatelessWidget {
+  const KitchenOrdersScreen({super.key});
+
+  String? _nextStatus(String status) {
+    switch (status) {
+      case 'pending':
+        return 'preparing';
+      case 'preparing':
+        return 'ready';
+      case 'ready':
+        return 'completed';
+      default:
+        return null;
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'pending':
+        return Colors.orange;
+      case 'preparing':
+        return Colors.blue;
+      case 'ready':
+        return Colors.green;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Kitchen Orders')),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('orders')
+            .orderBy('createdAt', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('Could not load orders.'),
+            );
+          }
+
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final docs = snapshot.data!.docs;
+          if (docs.isEmpty) {
+            return const Center(child: Text('No orders yet.'));
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final doc = docs[index];
+              final data = doc.data() as Map<String, dynamic>;
+              final status = (data['status'] ?? 'pending').toString();
+              final total = (data['total'] is num)
+                  ? (data['total'] as num).toDouble()
+                  : 0.0;
+              final rawItems = (data['items'] as List<dynamic>?) ?? [];
+              final next = _nextStatus(status);
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Order #${doc.id.substring(0, 6).toUpperCase()}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Chip(
+                            label: Text(
+                              status.toUpperCase(),
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            backgroundColor: _statusColor(status),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ...rawItems.map((entry) {
+                        final item = entry as Map<String, dynamic>;
+                        final name = (item['name'] ?? '').toString();
+                        final price = (item['price'] is num)
+                            ? (item['price'] as num).toDouble()
+                            : 0.0;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(child: Text('• $name')),
+                              Text('\$${price.toStringAsFixed(2)}'),
+                            ],
+                          ),
+                        );
+                      }),
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Total: \$${total.toStringAsFixed(2)}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (next != null)
+                            FilledButton(
+                              onPressed: () {
+                                FirebaseFirestore.instance
+                                    .collection('orders')
+                                    .doc(doc.id)
+                                    .update({'status': next});
+                              },
+                              child: Text('Mark ${next.toUpperCase()}'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
