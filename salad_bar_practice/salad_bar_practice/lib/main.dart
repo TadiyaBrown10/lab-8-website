@@ -95,6 +95,264 @@ class _MenuScreenState extends State<MenuScreen> {
   ];
 
   String selected = 'All';
+    final List<FoodItem> cart = [];
+
+  double get _cartTotal =>
+      cart.fold(0, (sum, item) => sum + item.price);
+
+  void _addToCart(FoodItem item) {
+    setState(() {
+      cart.add(item);
+    });
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Added ${item.name} to cart'),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  void _openCartSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Your Order (${cart.length} items)',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 12),
+                  if (cart.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: Text('Your cart is empty.')),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: cart.length,
+                        itemBuilder: (context, index) {
+                          final item = cart[index];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(item.name),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('\$${item.price.toStringAsFixed(2)}'),
+                                IconButton(
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  onPressed: () {
+                                    setState(() => cart.removeAt(index));
+                                    setModalState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const Divider(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text('\$${_cartTotal.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: cart.isEmpty
+                        ? null
+                        : () async {
+                            final orderItems = cart
+                                .map((i) => {'name': i.name, 'price': i.price})
+                                .toList();
+                            final total = _cartTotal;
+
+                            await FirebaseFirestore.instance
+                                .collection('orders')
+                                .add({
+                              'items': orderItems,
+                              'total': total,
+                              'status': 'pending',
+                              'createdAt': FieldValue.serverTimestamp(),
+                            });
+
+                            setState(() => cart.clear());
+                            if (sheetContext.mounted) {
+                              Navigator.pop(sheetContext);
+                            }
+                            if (mounted) {
+                              ScaffoldMessenger.of(this.context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Order sent to kitchen!')),
+                              );
+                            }
+                          },
+                    child: const Text('Place Order'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+    void _openSaladBuilder(FoodItem baseItem) {
+    final greens = ['Romaine', 'Spring Mix', 'Spinach', 'Kale'];
+    final toppings = [
+      'Cherry Tomatoes',
+      'Cucumber',
+      'Red Onion',
+      'Avocado',
+      'Feta Cheese',
+      'Croutons',
+      'Sunflower Seeds',
+      'Olives',
+      'Bell Peppers',
+      'Carrots',
+      'Corn',
+      'Chickpeas',
+      'Eggs',
+      'Bacon Bits',
+      'Ham',
+      'Turkey',
+      'Cranberries',
+      'Strawberries',
+      'Grapes',
+      'Pineapple',
+      'Pears',
+      'Cheddar Cheese',
+      'Blue Cheese',
+      'Parmesan Cheese',
+    ];
+    final dressings = ['Ranch', 'Balsamic', 'Caesar', 'Lemon Herb'];
+
+    String selectedGreen = greens.first;
+    final Set<String> selectedToppings = {};
+    String selectedDressing = dressings.first;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Customize ${baseItem.name}',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Base Greens',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: greens.map((green) {
+                        return ChoiceChip(
+                          label: Text(green),
+                          selected: selectedGreen == green,
+                          onSelected: (_) {
+                            setModalState(() => selectedGreen = green);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Toppings',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: toppings.map((topping) {
+                        final isPicked = selectedToppings.contains(topping);
+                        return FilterChip(
+                          label: Text(topping),
+                          selected: isPicked,
+                          onSelected: (checked) {
+                            setModalState(() {
+                              if (checked) {
+                                selectedToppings.add(topping);
+                              } else {
+                                selectedToppings.remove(topping);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Dressing',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: dressings.map((dressing) {
+                        return ChoiceChip(
+                          label: Text(dressing),
+                          selected: selectedDressing == dressing,
+                          onSelected: (_) {
+                            setModalState(() => selectedDressing = dressing);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: () {
+                        final toppingText = selectedToppings.isEmpty
+                            ? 'no toppings'
+                            : selectedToppings.join(', ');
+                        final customItem = FoodItem(
+                          name:
+                              '${baseItem.name} ($selectedGreen, $toppingText, $selectedDressing)',
+                          description: baseItem.description,
+                          price: baseItem.price,
+                          category: baseItem.category,
+                          isAvailable: baseItem.isAvailable,
+                          isPopular: baseItem.isPopular,
+                        );
+                        Navigator.pop(sheetContext);
+                        _addToCart(customItem);
+                      },
+                      child: Text(
+                        'Add Custom Salad • \$${baseItem.price.toStringAsFixed(2)}',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+
 
     @override
   Widget build(BuildContext context) {
@@ -130,6 +388,21 @@ class _MenuScreenState extends State<MenuScreen> {
 
         return Scaffold(
       appBar: AppBar(title: const Text('Menu')),
+                bottomNavigationBar: cart.isEmpty
+              ? null
+              : SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: FilledButton.icon(
+                      onPressed: _openCartSheet,
+                      icon: const Icon(Icons.shopping_bag),
+                      label: Text(
+                        'View Cart (${cart.length}) • \$${_cartTotal.toStringAsFixed(2)}',
+                      ),
+                    ),
+                  ),
+                ),
+
       body: Column(
         children: [
           // Row of filter chips that scrolls sideways on small screens.
@@ -156,9 +429,21 @@ class _MenuScreenState extends State<MenuScreen> {
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: items.length,
-              itemBuilder: (context, index) {
-                return FoodItemCard(item: items[index]);
-              },
+                               itemBuilder: (context, index) {
+                    final item = items[index];
+                    return FoodItemCard(
+                      item: item,
+                          onAdd: () {
+                        if (item.name.toLowerCase().contains('build-your-own')) {
+                          _openSaladBuilder(item);
+                        } else {
+                          _addToCart(item);
+                        }
+                      },
+
+                    );
+                  },
+
             ),
           ),
         ],
@@ -174,8 +459,9 @@ class _MenuScreenState extends State<MenuScreen> {
 // ---------------------------------------------------------------------------
 class FoodItemCard extends StatelessWidget {
   final FoodItem item;
+  final VoidCallback onAdd;
 
-  const FoodItemCard({super.key, required this.item});
+  const FoodItemCard({super.key, required this.item, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -197,15 +483,27 @@ class FoodItemCard extends StatelessWidget {
           
         subtitle: Text(item.description),
         // The backslash before $ prints a real dollar sign.
-        trailing: Text(
-          soldOut ? 'Sold out' : '\$${item.price.toStringAsFixed(2)}',
+               trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              soldOut ? 'Sold out' : '\$${item.price.toStringAsFixed(2)}',
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.add_circle),
+              onPressed: soldOut ? null : onAdd,
+              tooltip: 'Add to cart',
+            ),
+          ],
         ),
+
         // Tapping opens the detail screen.
         onTap: soldOut ? null : () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => FoodItemScreen(item: item),
+              builder: (context) => FoodItemScreen(item: item, onAdd: onAdd),
             ),
           );
         },
@@ -219,8 +517,9 @@ class FoodItemCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 class FoodItemScreen extends StatelessWidget {
   final FoodItem item;
+  final VoidCallback onAdd;
 
-  const FoodItemScreen({super.key, required this.item});
+  const FoodItemScreen({super.key, required this.item, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
