@@ -258,6 +258,12 @@ class _MenuScreenState extends State<MenuScreen> {
       'Blue Cheese',
       'Parmesan Cheese',
     ];
+    final Map<String, double> premiumUpcharges = {
+      'Avocado': 1.50,
+      'Grilled Chicken': 2.00,
+      'Salmon': 3.00,
+      'Shrimp': 3.50,
+    };
     final dressings = ['Ranch', 'Balsamic', 'Caesar', 'Lemon Herb'];
 
     String selectedGreen = greens.first;
@@ -305,8 +311,12 @@ class _MenuScreenState extends State<MenuScreen> {
                       spacing: 8,
                       children: toppings.map((topping) {
                         final isPicked = selectedToppings.contains(topping);
+                        final upcharge = premiumUpcharges[topping];
+                        final chipLabel = upcharge == null
+                            ? topping
+                            : '$topping (+\$${upcharge.toStringAsFixed(2)})';
                         return FilterChip(
-                          label: Text(topping),
+                          label: Text(chipLabel),
                           selected: isPicked,
                           onSelected: (checked) {
                             setModalState(() {
