@@ -3,6 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 
 
 
@@ -30,15 +32,204 @@ class SaladApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         useMaterial3: true,
       ),
-            initialRoute: '/',
+                  initialRoute: '/',
       routes: {
-        '/': (context) => const MenuScreen(),
-        '/kitchen': (context) => const KitchenOrdersScreen(),
+        '/': (context) => const WelcomeScreen(),
+        '/menu': (context) => const MenuScreen(),
+        '/kitchen': (context) => const StaffAuthGate(),
       },
+
 
     );
   }
 }
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9F4),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Stack(
+                    alignment: Alignment.bottomLeft,
+                    children: [
+                      Image.network(
+                        'https://images.unsplash.com/photo-1723476684266-012f2c163667?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+                        height: 320,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                      Container(
+                        height: 320,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withOpacity(0.72),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF4C7C38),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'FRESH • LOCAL • MADE TO ORDER',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Welcome to Loose Leaf Salad Bar',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Crisp greens, warm proteins, and blended fruit smoothies crafted fresh when you order.',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HighlightTile(
+                        icon: Icons.eco,
+                        title: 'Farm-Fresh Greens',
+                        subtitle: '20+ toppings & house dressings',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _HighlightTile(
+                        icon: Icons.timer_outlined,
+                        title: 'Fast Pickup',
+                        subtitle: 'Live order tracking to your phone',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF3E6B2C),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/menu');
+                    },
+                    icon: const Icon(Icons.restaurant_menu),
+                    label: const Text(
+                      'Explore Menu & Order',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HighlightTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _HighlightTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: const Color(0xFFE8F1E3),
+            child: Icon(icon, color: const Color(0xFF3E6B2C)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style:
+                        TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // Model: describes ONE item on the menu.
@@ -51,6 +242,7 @@ class FoodItem {
   final String category;
   final bool isAvailable;
   final bool isPopular;
+  final String imageUrl;
 
   const FoodItem({
     required this.name,
@@ -59,7 +251,35 @@ class FoodItem {
     required this.category,
     this.isAvailable = true,
     this.isPopular = false,
+    this.imageUrl = '',
   });
+
+  String get displayImage {
+    if (imageUrl.isNotEmpty) return imageUrl;
+    final lower = name.toLowerCase();
+    if (lower.contains('salad')) {
+      return 'https://images.unsplash.com/photo-1630492854177-6a16cf89850a?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('chicken')) {
+      return 'https://images.unsplash.com/photo-1668838195568-6a336797587f?q=80&w=1030&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('salmon')) {
+      return 'https://images.unsplash.com/photo-1565299647508-7c3b8ec04837?q=80&w=780&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('tofu')) {
+      return 'https://images.unsplash.com/photo-1722635940350-d1b2e5129379?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('berry')) {
+      return 'https://images.unsplash.com/photo-1575159249868-df58bf5e09ec?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('mango')) {
+      return 'https://images.unsplash.com/photo-1575159240102-4331f59433ac?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('green')) {
+      return 'https://images.unsplash.com/photo-1741880102845-f3dfdab2feed?q=80&w=764&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('lemonade') || lower.contains('tea')) {
+      return 'https://images.unsplash.com/photo-1616912795911-f77c4ae9ef8e?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('fruit')) {
+      return 'https://images.unsplash.com/photo-1753361722265-1c2a0ec80250?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    } else if (lower.contains('chips')) {
+      return 'https://plus.unsplash.com/premium_photo-1725878603486-ae76d0b68abe?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+    }
+    return 'https://images.unsplash.com/vector-1776218409411-67d3b7101555?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
+  }
 
   factory FoodItem.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
@@ -70,6 +290,7 @@ class FoodItem {
       category: data['category'] ?? '',
       isAvailable: data['isAvailable'] ?? true,
       isPopular: data['isPopular'] ?? false,
+      imageUrl: (data['imageUrl'] ?? '').toString().trim(),
     );
   }
 
@@ -93,7 +314,6 @@ class _MenuScreenState extends State<MenuScreen> {
   static const List<String> categories = [
     'All',
     'Salads',
-    'Proteins',
     'Smoothies',
     'Drinks',
     'Sides',
@@ -120,7 +340,11 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  void _openCartSheet() {
+   void _openCartSheet() {
+    final nameController = TextEditingController();
+    final notesController = TextEditingController();
+    String? validationError;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -128,101 +352,139 @@ class _MenuScreenState extends State<MenuScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Your Order (${cart.length} items)',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 12),
-                  if (cart.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: Text('Your cart is empty.')),
-                    )
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 280),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: cart.length,
-                        itemBuilder: (context, index) {
-                          final item = cart[index];
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(item.name),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('\$${item.price.toStringAsFixed(2)}'),
-                                IconButton(
-                                  icon: const Icon(Icons.remove_circle_outline),
-                                  onPressed: () {
-                                    setState(() => cart.removeAt(index));
-                                    setModalState(() {});
-                                  },
-                                ),
-                              ],
-                            ),
-                          );
-                        },
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Your Order (${cart.length} items)',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    if (cart.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: Text('Your cart is empty.')),
+                      )
+                    else
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 220),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: cart.length,
+                          itemBuilder: (context, index) {
+                            final item = cart[index];
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(item.name),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('\$${item.price.toStringAsFixed(2)}'),
+                                  IconButton(
+                                    icon:
+                                        const Icon(Icons.remove_circle_outline),
+                                    onPressed: () {
+                                      setState(() => cart.removeAt(index));
+                                      setModalState(() {});
+                                    },
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    const Divider(),
+                    TextField(
+                      controller: nameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: 'Name for Pickup *',
+                        hintText: 'e.g. Jordan',
+                        errorText: validationError,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
-                  const Divider(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('\$${_cartTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: cart.isEmpty
-                        ? null
-                        : () async {
-                            final orderItems = cart
-                                .map((i) => {'name': i.name, 'price': i.price})
-                                .toList();
-                            final total = _cartTotal;
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: notesController,
+                      decoration: const InputDecoration(
+                        labelText: 'Pickup Notes (Optional)',
+                        hintText: 'e.g. Dressing on the side, extra fork',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Total',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text('\$${_cartTotal.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: cart.isEmpty
+                          ? null
+                          : () async {
+                              final customerName = nameController.text.trim();
+                              if (customerName.isEmpty) {
+                                setModalState(() {
+                                  validationError = 'Please enter your name';
+                                });
+                                return;
+                              }
 
-                           final docRef = await FirebaseFirestore.instance
-                                .collection('orders')
-                                .add({
-                              'items': orderItems,
-                              'total': total,
-                              'status': 'pending',
-                              'createdAt': FieldValue.serverTimestamp(),
-                            });
+                              final orderItems = cart
+                                  .map((i) => {'name': i.name, 'price': i.price})
+                                  .toList();
+                              final total = _cartTotal;
+                              final notes = notesController.text.trim();
 
-                            setState(() {
-                              cart.clear();
-                              activeOrderId = docRef.id;
-                            });
-                            if (sheetContext.mounted) {
-                              Navigator.pop(sheetContext);
-                            }
-                            if (mounted) {
-                              Navigator.push(
-                                this.context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      CustomerOrderStatusScreen(
-                                    orderId: docRef.id,
+                              final docRef = await FirebaseFirestore.instance
+                                  .collection('orders')
+                                  .add({
+                                'customerName': customerName,
+                                'notes': notes,
+                                'items': orderItems,
+                                'total': total,
+                                'status': 'pending',
+                                'createdAt': FieldValue.serverTimestamp(),
+                              });
+
+                              setState(() {
+                                cart.clear();
+                                activeOrderId = docRef.id;
+                              });
+                              if (sheetContext.mounted) {
+                                Navigator.pop(sheetContext);
+                              }
+                              if (mounted) {
+                                Navigator.push(
+                                  this.context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        CustomerOrderStatusScreen(
+                                      orderId: docRef.id,
+                                    ),
                                   ),
-                                ),
-                              );
-                            }
-
-                          },
-                    child: const Text('Place Order'),
-                  ),
-                ],
+                                );
+                              }
+                            },
+                      child: const Text('Place Order'),
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -230,43 +492,31 @@ class _MenuScreenState extends State<MenuScreen> {
       },
     );
   }
-    void _openSaladBuilder(FoodItem baseItem) {
+
+      void _openSaladBuilder(FoodItem baseItem, List<FoodItem> proteinItems) {
     final greens = ['Romaine', 'Spring Mix', 'Spinach', 'Kale'];
     final toppings = [
       'Cherry Tomatoes',
       'Cucumber',
       'Red Onion',
       'Avocado',
+      'Turkey',
+      'Blue Cheese',
       'Feta Cheese',
       'Croutons',
       'Sunflower Seeds',
-      'Olives',
-      'Bell Peppers',
-      'Carrots',
-      'Corn',
-      'Chickpeas',
       'Eggs',
       'Bacon Bits',
-      'Ham',
-      'Turkey',
-      'Cranberries',
-      'Strawberries',
-      'Grapes',
-      'Pineapple',
-      'Pears',
-      'Cheddar Cheese',
-      'Blue Cheese',
-      'Parmesan Cheese',
     ];
     final Map<String, double> premiumUpcharges = {
-      'Avocado': 1.50,
-      'Grilled Chicken': 2.00,
-      'Salmon': 3.00,
-      'Shrimp': 3.50,
+      'Avocado': 1.75,
+      'Turkey': 2.50,
+      'Blue Cheese': 1.00,
     };
     final dressings = ['Ranch', 'Balsamic', 'Caesar', 'Lemon Herb'];
 
     String selectedGreen = greens.first;
+    final Set<FoodItem> selectedProteins = {};
     final Set<String> selectedToppings = {};
     String selectedDressing = dressings.first;
 
@@ -276,6 +526,17 @@ class _MenuScreenState extends State<MenuScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            final double proteinCost = selectedProteins.fold(
+              0.0,
+              (sum, protein) => sum + protein.price,
+            );
+            final double toppingCost = selectedToppings.fold(
+              0.0,
+              (sum, topping) => sum + (premiumUpcharges[topping] ?? 0.0),
+            );
+            final double finalPrice =
+                baseItem.price + proteinCost + toppingCost;
+
             return Padding(
               padding: const EdgeInsets.all(20),
               child: SingleChildScrollView(
@@ -288,7 +549,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 16),
-                    const Text('Base Greens',
+                    const Text('1. Base Greens',
                         style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Wrap(
@@ -303,8 +564,35 @@ class _MenuScreenState extends State<MenuScreen> {
                         );
                       }).toList(),
                     ),
+                    if (proteinItems.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const Text('2. Add Protein (Optional)',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: proteinItems.map((protein) {
+                          final isPicked = selectedProteins.contains(protein);
+                          return FilterChip(
+                            label: Text(
+                              '${protein.name} (+\$${protein.price.toStringAsFixed(2)})',
+                            ),
+                            selected: isPicked,
+                            onSelected: (checked) {
+                              setModalState(() {
+                                if (checked) {
+                                  selectedProteins.add(protein);
+                                } else {
+                                  selectedProteins.remove(protein);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
                     const SizedBox(height: 16),
-                    const Text('Toppings',
+                    const Text('3. Toppings',
                         style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Wrap(
@@ -315,6 +603,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         final chipLabel = upcharge == null
                             ? topping
                             : '$topping (+\$${upcharge.toStringAsFixed(2)})';
+
                         return FilterChip(
                           label: Text(chipLabel),
                           selected: isPicked,
@@ -331,7 +620,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
-                    const Text('Dressing',
+                    const Text('4. Dressing',
                         style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Wrap(
@@ -349,23 +638,28 @@ class _MenuScreenState extends State<MenuScreen> {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: () {
-                        final toppingText = selectedToppings.isEmpty
-                            ? 'no toppings'
-                            : selectedToppings.join(', ');
+                        final parts = <String>[
+                          selectedGreen,
+                          if (selectedProteins.isNotEmpty)
+                            selectedProteins.map((p) => p.name).join(', '),
+                          if (selectedToppings.isNotEmpty)
+                            selectedToppings.join(', '),
+                          selectedDressing,
+                        ];
                         final customItem = FoodItem(
-                          name:
-                              '${baseItem.name} ($selectedGreen, $toppingText, $selectedDressing)',
+                          name: '${baseItem.name} (${parts.join(' • ')})',
                           description: baseItem.description,
-                          price: baseItem.price,
+                          price: finalPrice,
                           category: baseItem.category,
                           isAvailable: baseItem.isAvailable,
                           isPopular: baseItem.isPopular,
+                          imageUrl: baseItem.imageUrl,
                         );
                         Navigator.pop(sheetContext);
                         _addToCart(customItem);
                       },
                       child: Text(
-                        'Add Custom Salad • \$${baseItem.price.toStringAsFixed(2)}',
+                        'Add Custom Salad • \$${finalPrice.toStringAsFixed(2)}',
                       ),
                     ),
                   ],
@@ -377,6 +671,7 @@ class _MenuScreenState extends State<MenuScreen> {
       },
     );
   }
+
 
 
 
@@ -397,20 +692,44 @@ class _MenuScreenState extends State<MenuScreen> {
           );
         }
 
-                final allItems = snapshot.data!.docs
+                       final allDocs = snapshot.data!.docs
             .map((doc) => FoodItem.fromFirestore(doc))
             .toList();
 
-        // Keep only the items that match the chosen chip.
-                // Keep only the items that match the chosen chip (ignoring case/spaces).
+        // Pull proteins out so they become add-ons inside the salad customizer
+        final proteinItems = allDocs
+            .where((item) =>
+                item.category.trim().toLowerCase() == 'proteins' &&
+                item.isAvailable)
+            .toList();
+
+        // Keep only Salads, Smoothies, Drinks, and Sides on the main menu
+        const categoryOrder = {
+          'salads': 0,
+          'smoothies': 1,
+          'drinks': 2,
+          'sides': 3,
+        };
+
+        final menuItems = allDocs
+            .where((item) => categoryOrder
+                .containsKey(item.category.trim().toLowerCase()))
+            .toList()
+          ..sort((a, b) {
+            final rankA =
+                categoryOrder[a.category.trim().toLowerCase()] ?? 99;
+            final rankB =
+                categoryOrder[b.category.trim().toLowerCase()] ?? 99;
+            return rankA.compareTo(rankB);
+          });
+
         final List<FoodItem> items = selected == 'All'
-            ? allItems
-            : allItems
+            ? menuItems
+            : menuItems
                 .where((item) =>
                     item.category.trim().toLowerCase() ==
                     selected.trim().toLowerCase())
                 .toList();
-
 
         return Scaffold(
                         appBar: AppBar(
@@ -476,20 +795,20 @@ class _MenuScreenState extends State<MenuScreen> {
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: items.length,
-                               itemBuilder: (context, index) {
+                                                itemBuilder: (context, index) {
                     final item = items[index];
                     return FoodItemCard(
                       item: item,
-                          onAdd: () {
+                      onAdd: () {
                         if (item.name.toLowerCase().contains('build-your-own')) {
-                          _openSaladBuilder(item);
+                          _openSaladBuilder(item, proteinItems);
                         } else {
                           _addToCart(item);
                         }
                       },
-
                     );
                   },
+
 
             ),
           ),
@@ -515,53 +834,126 @@ class FoodItemCard extends StatelessWidget {
     final bool soldOut = !item.isAvailable;
 
     return Card(
-      child: ListTile(
-        title: Row(
-          children:[
-            Text(item.name,
-            style: TextStyle(fontWeight: FontWeight.w600,
-            color: soldOut ? Colors.grey : null,
-            ),
-            ),
-            SizedBox(width: 6),
-            if(item.isPopular && !soldOut) const Icon(Icons.star, size:16, color: Colors.amber),
-          ],
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: soldOut
+            ? null
+            : () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => FoodItemScreen(
+                      item: item,
+                      onAdd: onAdd,
+                    ),
+                  ),
+                );
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ColorFiltered(
+                  colorFilter: soldOut
+                      ? const ColorFilter.mode(
+                          Colors.grey, BlendMode.saturation)
+                      : const ColorFilter.mode(
+                          Colors.transparent, BlendMode.multiply),
+                  child: Image.network(
+                    item.displayImage,
+                    width: 84,
+                    height: 84,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.name,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: soldOut ? Colors.grey : Colors.black87,
+                            ),
+                          ),
+                        ),
+                        if (item.isPopular && !soldOut) ...[
+                          const SizedBox(width: 6),
+                          const Icon(Icons.star_rounded,
+                              size: 18, color: Colors.amber),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          soldOut
+                              ? 'Sold out'
+                              : '\$${item.price.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: soldOut
+                                ? Colors.grey
+                                : const Color(0xFF3E6B2C),
+                          ),
+                        ),
+                        FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: soldOut ? null : onAdd,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(
+                            item.name.toLowerCase().contains('build-your-own')
+                                ? 'Customize'
+                                : 'Add',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-          
-        subtitle: Text(item.description),
-        // The backslash before $ prints a real dollar sign.
-               trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              soldOut ? 'Sold out' : '\$${item.price.toStringAsFixed(2)}',
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: const Icon(Icons.add_circle),
-              onPressed: soldOut ? null : onAdd,
-              tooltip: 'Add to cart',
-            ),
-          ],
-        ),
-
-        // Tapping opens the detail screen.
-        onTap: soldOut ? null : () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => FoodItemScreen(item: item, onAdd: onAdd),
-            ),
-          );
-        },
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Screen 2: details for a single item.
-// ---------------------------------------------------------------------------
 class FoodItemScreen extends StatelessWidget {
   final FoodItem item;
   final VoidCallback onAdd;
@@ -570,33 +962,93 @@ class FoodItemScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final bool isCustomSalad =
+        item.name.toLowerCase().contains('build-your-own');
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F9F4),
       appBar: AppBar(title: Text(item.name)),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Chip(label: Text(item.category)),
-            const SizedBox(height: 16),
-            Text(item.name, style: textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(
-              item.isAvailable
-                  ? '\$${item.price.toStringAsFixed(2)}'
-                  : 'Currently sold out',
-              style: textTheme.titleLarge,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Image.network(
+            item.displayImage,
+            height: 260,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Chip(
+                    label: Text(item.category),
+                    backgroundColor: const Color(0xFFE8F1E3),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(item.name, style: textTheme.headlineSmall),
+                      ),
+                      Text(
+                        item.isAvailable
+                            ? '\$${item.price.toStringAsFixed(2)}'
+                            : 'Sold out',
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: const Color(0xFF3E6B2C),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(item.description, style: textTheme.bodyLarge),
+                  const Spacer(),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF3E6B2C),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: item.isAvailable
+                          ? () {
+                              Navigator.pop(context);
+                              onAdd();
+                            }
+                          : null,
+                      icon: Icon(
+                        isCustomSalad ? Icons.tune : Icons.add_shopping_cart,
+                      ),
+                      label: Text(
+                        !item.isAvailable
+                            ? 'Sold Out'
+                            : isCustomSalad
+                                ? 'Customize & Add to Cart • \$${item.price.toStringAsFixed(2)}'
+                                : 'Add to Cart • \$${item.price.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            Text(item.description, style: textTheme.bodyLarge),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
+
 class CustomerOrderStatusScreen extends StatelessWidget {
   final String orderId;
 
@@ -654,12 +1106,15 @@ class CustomerOrderStatusScreen extends StatelessWidget {
           }
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
+          final customerName = (data['customerName'] ?? '').toString();
+          final notes = (data['notes'] ?? '').toString();
           final status = (data['status'] ?? 'pending').toString();
           final currentStep = _stepIndex(status);
           final total = (data['total'] is num)
               ? (data['total'] as num).toDouble()
               : 0.0;
           final rawItems = (data['items'] as List<dynamic>?) ?? [];
+          
 
           return Padding(
             padding: const EdgeInsets.all(20),
@@ -670,6 +1125,25 @@ class CustomerOrderStatusScreen extends StatelessWidget {
                   _headline(status),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                if (customerName.isNotEmpty) ...[
+  const SizedBox(height: 4),
+  Text(
+    'Pickup for $customerName',
+    style: TextStyle(
+      fontSize: 16,
+      color: Colors.grey.shade700,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
+],
+if (notes.isNotEmpty) ...[
+  const SizedBox(height: 4),
+  Text(
+    'Note: $notes',
+    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+  ),
+],
+
                 const SizedBox(height: 16),
                 Row(
                   children: List.generate(steps.length, (index) {
@@ -742,6 +1216,133 @@ class CustomerOrderStatusScreen extends StatelessWidget {
     );
   }
 }
+class StaffAuthGate extends StatelessWidget {
+  const StaffAuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasData) {
+          return const KitchenOrdersScreen();
+        }
+        return const StaffLoginScreen();
+      },
+    );
+  }
+}
+
+class StaffLoginScreen extends StatefulWidget {
+  const StaffLoginScreen({super.key});
+
+  @override
+  State<StaffLoginScreen> createState() => _StaffLoginScreenState();
+}
+
+class _StaffLoginScreenState extends State<StaffLoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        _error = e.message ?? 'Sign-in failed.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Staff Sign In')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Kitchen & Stock Access',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Staff Email',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  onSubmitted: (_) => _signIn(),
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _loading ? null : _signIn,
+                  child: _loading
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Sign In'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 class KitchenOrdersScreen extends StatefulWidget {
   const KitchenOrdersScreen({super.key});
@@ -785,7 +1386,14 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Restaurant Kitchen'),
+          title: const Text('Restaurant Kitchen'), actions: [
+         IconButton(
+           icon: const Icon(Icons.logout),
+           tooltip: 'Sign Out',
+           onPressed: () => FirebaseAuth.instance.signOut(),
+         ),
+       ],
+
           bottom: const TabBar(
             tabs: [
               Tab(icon: Icon(Icons.receipt_long), text: 'Orders'),
@@ -858,37 +1466,59 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
                           final rawItems =
                               (data['items'] as List<dynamic>?) ?? [];
                           final next = _nextStatus(status);
+                          final customerName = (data['customerName'] ?? 'Guest').toString();
+                          final notes = (data['notes'] ?? '').toString();
+
 
                           return Card(
                             margin: const EdgeInsets.only(bottom: 12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Order #${doc.id.substring(0, 6).toUpperCase()}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      Chip(
-                                        label: Text(
-                                          status.toUpperCase(),
-                                          style: const TextStyle(
-                                              color: Colors.white),
-                                        ),
-                                        backgroundColor: _statusColor(status),
-                                      ),
-                                    ],
+                                                  child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Order #${doc.id.substring(0, 6).toUpperCase()} • $customerName',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  ...rawItems.map((entry) {
+                                ),
+                                Chip(
+                                  label: Text(
+                                    status.toUpperCase(),
+                                    style:
+                                        const TextStyle(color: Colors.white),
+                                  ),
+                                  backgroundColor: _statusColor(status),
+                                ),
+                              ],
+                            ),
+                            if (notes.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border:
+                                      Border.all(color: Colors.amber.shade200),
+                                ),
+                                child: Text(
+                                  'Note: $notes',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            ...rawItems.map((entry) {
                                     final item = entry as Map<String, dynamic>;
                                     final name = (item['name'] ?? '').toString();
                                     final price = (item['price'] is num)
@@ -930,8 +1560,15 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
                                         ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                  if (notes.isNotEmpty) ...[
+                                   const SizedBox(height: 4),
+                                  Text(
+                                  'Note: $notes',
+                                 style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                               ),
+                              ],
+                             ],
+                              ), 
                             ),
                           );
                         },
