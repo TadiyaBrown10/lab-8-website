@@ -169,6 +169,18 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                Center(
+                child: TextButton.icon(
+                onPressed: () => Navigator.pushNamed(context, '/kitchen'),
+                icon: Icon(Icons.lock_outline, size: 16, color: Colors.grey.shade600),
+                label: Text(
+                'Staff Portal',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              ),
+            ),
+          ),
+
               ],
             ),
           ),
@@ -1379,6 +1391,132 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
         return Colors.grey;
     }
   }
+    void _showItemEditor({DocumentSnapshot? existingDoc}) {
+    final data = existingDoc?.data() as Map<String, dynamic>?;
+    final nameController =
+        TextEditingController(text: (data?['name'] ?? '').toString());
+    final descController =
+        TextEditingController(text: (data?['description'] ?? '').toString());
+    final priceController = TextEditingController(
+      text: data?['price'] != null ? data!['price'].toString() : '',
+    );
+    final imageController =
+        TextEditingController(text: (data?['imageUrl'] ?? '').toString());
+
+    const categories = ['Salads', 'Proteins', 'Smoothies', 'Drinks', 'Sides'];
+    String selectedCategory = (data?['category'] ?? 'Salads').toString();
+    if (!categories.contains(selectedCategory)) {
+      selectedCategory = 'Salads';
+    }
+    bool isPopular = data?['isPopular'] ?? false;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(existingDoc == null ? 'Add Menu Item' : 'Edit Item'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      decoration: const InputDecoration(labelText: 'Item Name *'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descController,
+                      decoration:
+                          const InputDecoration(labelText: 'Description'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: priceController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration:
+                          const InputDecoration(labelText: 'Price (e.g. 9.50) *'),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: selectedCategory,
+                      decoration: const InputDecoration(labelText: 'Category'),
+                      items: categories
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() => selectedCategory = val);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: imageController,
+                      decoration: const InputDecoration(
+                        labelText: 'Direct Photo URL (Optional)',
+                        hintText: 'https://unsplash.com...',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Popular Item (Star Badge)'),
+                      value: isPopular,
+                      onChanged: (val) =>
+                          setDialogState(() => isPopular = val),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    final name = nameController.text.trim();
+                    final price = double.tryParse(priceController.text.trim());
+                    if (name.isEmpty || price == null || price <= 0) return;
+
+                    final payload = {
+                      'name': name,
+                      'description': descController.text.trim(),
+                      'price': price,
+                      'category': selectedCategory,
+                      'imageUrl': imageController.text.trim(),
+                      'isPopular': isPopular,
+                      'isAvailable': data?['isAvailable'] ?? true,
+                    };
+
+                    if (existingDoc == null) {
+                      await FirebaseFirestore.instance
+                          .collection('menu_items')
+                          .add(payload);
+                    } else {
+                      await FirebaseFirestore.instance
+                          .collection('menu_items')
+                          .doc(existingDoc.id)
+                          .update(payload);
+                    }
+
+                    if (dialogContext.mounted) {
+                      Navigator.pop(dialogContext);
+                    }
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -1578,45 +1716,80 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
                 ),
               ],
             ),
-            StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('menu_items')
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final docs = snapshot.data!.docs;
-                return ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final doc = docs[index];
-                    final data = doc.data() as Map<String, dynamic>;
-                    final name = (data['name'] ?? '').toString();
-                    final category = (data['category'] ?? '').toString();
-                    final isAvailable = data['isAvailable'] ?? true;
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _showItemEditor(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add New Menu Item'),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('menu_items')
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final docs = snapshot.data!.docs;
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: docs.length,
+                        itemBuilder: (context, index) {
+                          final doc = docs[index];
+                          final data = doc.data() as Map<String, dynamic>;
+                          final name = (data['name'] ?? '').toString();
+                          final category = (data['category'] ?? '').toString();
+                          final price = (data['price'] is num)
+                              ? (data['price'] as num).toDouble()
+                              : 0.0;
+                          final isAvailable = data['isAvailable'] ?? true;
 
-                    return SwitchListTile(
-                      title: Text(name),
-                      subtitle: Text(
-                        isAvailable ? '$category • In stock' : '$category • Sold out',
-                      ),
-                      value: isAvailable,
-                      onChanged: (value) {
-                        FirebaseFirestore.instance
-                            .collection('menu_items')
-                            .doc(doc.id)
-                            .update({'isAvailable': value});
-                      },
-                    );
-                  },
-                );
-              },
+                          return ListTile(
+                            title: Text('$name (\$${price.toStringAsFixed(2)})'),
+                            subtitle: Text(
+                              isAvailable
+                                  ? '$category • In stock'
+                                  : '$category • Sold out',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined),
+                                  tooltip: 'Edit Item',
+                                  onPressed: () =>
+                                      _showItemEditor(existingDoc: doc),
+                                ),
+                                Switch(
+                                  value: isAvailable,
+                                  onChanged: (value) {
+                                    FirebaseFirestore.instance
+                                        .collection('menu_items')
+                                        .doc(doc.id)
+                                        .update({'isAvailable': value});
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
-        ),
       ),
+    ),
     );
   }
 }
